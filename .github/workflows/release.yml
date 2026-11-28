@@ -1,0 +1,94 @@
+name: 正式发布
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（留空自动 x.x.x → x.x.x+1，可填 1.2.0 覆盖）'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref }}
+
+      - name: 设置 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 安装 Android SDK 平台
+        uses: android-actions/setup-android@v3
+
+      - name: 安装 SDK 组件
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: 设置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.0'
+
+      - name: 准备版本与发布文案
+        id: prep
+        run: python3 scripts/prepare_release.py --version "${{ inputs.version }}"
+
+      - name: 构建 Release APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle :app:assembleRelease --no-daemon
+
+      - name: 对齐并签名
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          STOREPASS: ${{ secrets.SIGNING_STOREPASS }}
+          KEYPASS: ${{ secrets.SIGNING_KEYPASS }}
+          ALIAS: ${{ secrets.SIGNING_ALIAS }}
+          VERSION: ${{ steps.prep.outputs.version }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          echo "$KEYSTORE_B64" | base64 -d > signing.jks
+          $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          $BT/apksigner sign \
+            --ks signing.jks \
+            --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$STOREPASS" \
+            --key-pass "pass:$KEYPASS" \
+            --out "dist/HyperVeil_v${VERSION}.apk" \
+            /tmp/aligned.apk
+          $BT/apksigner verify "dist/HyperVeil_v${VERSION}.apk"
+          rm -f signing.jks local.properties
+
+      - name: 提交版本推进并推送
+        env:
+          VERSION: ${{ steps.prep.outputs.version }}
+        run: |
+          git config user.name "XKspeed"
+          git config user.email "3212882324@qq.com"
+          git add app/build.gradle.kts app/src/main/java/com/hyperautodim/hook/BuildInfo.java update.md
+          git commit -m "chore: release v${VERSION}" || echo "无改动可提交"
+          git push origin HEAD:"${{ github.ref_name }}"
+
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.prep.outputs.version }}
+        run: |
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release upload "v${VERSION}" "dist/HyperVeil_v${VERSION}.apk" --clobber
+          else
+            gh release create "v${VERSION}" \
+              --title "HyperVeil v${VERSION}" \
+              --notes-file .github/release_notes.md \
+              "dist/HyperVeil_v${VERSION}.apk"
+          fi
