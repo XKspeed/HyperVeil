@@ -68,11 +68,32 @@ jobs:
           # 密钥文件虽名为 .jks，实际是 PKCS12。新版 apksigner 读 PKCS12 的
           # PBES2 参数会报 "Tag number over 30 is not supported"。先用 keytool
           # 转成传统 JKS 格式（私钥/证书不变，签名指纹一致），再交给 apksigner。
-          echo "$KEYSTORE_B64" | base64 -d > signing.p12
+          # 清洗 Secret：从聊天/文件复制时可能带入引号或空白，base64 遇到会静默产出空文件
+          CLEAN_B64="${KEYSTORE_B64//[[:space:]]/}"
+          CLEAN_B64="${CLEAN_B64#\"}"; CLEAN_B64="${CLEAN_B64%\"}"
+          CLEAN_B64="${CLEAN_B64#\'}"; CLEAN_B64="${CLEAN_B64%\'}"
+          echo "Secret 长度: 原始 ${#KEYSTORE_B64} / 清洗后 ${#CLEAN_B64}"
+          if [ -z "$CLEAN_B64" ]; then
+            echo "::error::SIGNING_KEYSTORE_BASE64 为空，请在仓库 Settings → Secrets and variables → Actions 重新添加"
+            exit 1
+          fi
+          printf '%s' "$CLEAN_B64" | base64 -d > signing.p12 || {
+            echo "::error::base64 解码失败，请确认 Secret 内容是纯 base64（不带引号/空格/换行）"
+            exit 1
+          }
+          KSIZE=$(wc -c < signing.p12)
+          echo "解码后 signing.p12: ${KSIZE} 字节"
+          if [ "$KSIZE" -lt 1000 ]; then
+            echo "::error::解码后的密钥仅 ${KSIZE} 字节，Secret 内容不完整"
+            exit 1
+          fi
           keytool -importkeystore \
             -srckeystore signing.p12 -srcstoretype PKCS12 -srcstorepass "$STOREPASS" \
             -destkeystore signing.jks -deststoretype JKS -deststorepass "$STOREPASS" \
-            -noprompt
+            -noprompt || {
+            echo "::error::密钥转换失败，请检查 SIGNING_STOREPASS / SIGNING_ALIAS 是否与密钥一致"
+            exit 1
+          }
 
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
           $BT/apksigner sign \
