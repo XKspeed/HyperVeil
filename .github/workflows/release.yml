@@ -56,12 +56,19 @@ jobs:
 
       - name: 对齐并签名
         env:
-          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          # 兼容早期文档里的 SIGNING_KEYSTORE 与现行的 SIGNING_KEYSTORE_BASE64
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 || secrets.SIGNING_KEYSTORE }}
           STOREPASS: ${{ secrets.SIGNING_STOREPASS }}
           KEYPASS: ${{ secrets.SIGNING_KEYPASS }}
           ALIAS: ${{ secrets.SIGNING_ALIAS }}
           VERSION: ${{ steps.prep.outputs.version }}
         run: |
+          echo "=== Secret 配置诊断（仅长度，不显示内容）==="
+          echo "keystore base64 : ${#KEYSTORE_B64} 字符"
+          echo "storepass       : ${#STOREPASS} 字符"
+          echo "keypass         : ${#KEYPASS} 字符"
+          echo "alias           : ${#ALIAS} 字符"
+          echo "=========================================="
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           echo "build-tools: $BT"
 
