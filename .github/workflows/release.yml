@@ -28,11 +28,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 安装 Android SDK 平台
-        uses: android-actions/setup-android@v3
-
-      - name: 安装 SDK 组件
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: 安装 Android SDK 组件
+        # ubuntu-latest 已预装 Android SDK 与 cmdline-tools，无需 setup-android
+        # （该 action 默认安装已废弃的 tools 包，新版 cmdline-tools 会报 Failed to find package 'tools'）
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          echo "使用 sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
       - name: 设置 Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -56,7 +62,8 @@ jobs:
           ALIAS: ${{ secrets.SIGNING_ALIAS }}
           VERSION: ${{ steps.prep.outputs.version }}
         run: |
-          BT="$ANDROID_HOME/build-tools/36.0.0"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          echo "build-tools: $BT"
           echo "$KEYSTORE_B64" | base64 -d > signing.jks
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
           $BT/apksigner sign \
