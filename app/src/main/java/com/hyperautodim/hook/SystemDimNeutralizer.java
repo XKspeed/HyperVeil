@@ -7,7 +7,7 @@ import io.github.libxposed.api.XposedInterface;
 /**
  * 关掉系统自带压暗，把「亮度控制权」收回到本模块。
  *
- * <p>逆向结论（依据 HyperOS3ScrollSetter 的 AntiDarkenCompensator 与 WallpaperHostHook）：
+ * <p>逆向结论（思路参考 HyperOS3ScrollSetter，由本项目独立反编译 miwallpaper 验证）：
  * 压暗发生在 {@code com.miui.miwallpaper} 进程的 OpenGL 片元着色器里，由两个 uniform 驱动：
  * <ul>
  *   <li>{@code uDarkMode}：轻量 tint，来源 {@code WallpaperServiceController.E(int)}
