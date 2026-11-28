@@ -14,8 +14,8 @@ android {
         applicationId = "com.hyperautodim"
         minSdk = 29
         targetSdk = 34
-        versionCode = 113
-        versionName = "1.1.3"
+        versionCode = 114
+        versionName = "1.1.4"
     }
 
     buildTypes {
