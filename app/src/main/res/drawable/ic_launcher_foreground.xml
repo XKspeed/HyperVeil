@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 月牙 + 由亮到暗的渐变块，示意“深色模式压暗壁纸” -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#FF8A5C"
+        android:pathData="M68,54m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0" />
+    <path
+        android:fillColor="#1B1B1F"
+        android:pathData="M76,44m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0" />
+    <path
+        android:fillColor="#F2F2F5"
+        android:fillAlpha="0.85"
+        android:pathData="M32,44h12v4h-12z" />
+    <path
+        android:fillColor="#F2F2F5"
+        android:fillAlpha="0.6"
+        android:pathData="M32,54h20v4h-20z" />
+    <path
+        android:fillColor="#F2F2F5"
+        android:fillAlpha="0.35"
+        android:pathData="M32,64h14v4h-14z" />
+</vector>

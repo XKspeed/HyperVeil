@@ -1,0 +1,16 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+app/build/
+
+# 签名私钥与发布产物：绝不入库（密钥走 GitHub Actions Secrets）
+*.jks
+*.idsig
+dist/*.apk
+.github/release_notes.md
+
+__pycache__/
+*.pyc

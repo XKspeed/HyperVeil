@@ -1,0 +1,2 @@
+-keep class com.hyperautodim.hook.** { *; }
+-dontwarn io.github.libxposed.**
