@@ -64,7 +64,16 @@ jobs:
         run: |
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           echo "build-tools: $BT"
-          echo "$KEYSTORE_B64" | base64 -d > signing.jks
+
+          # 密钥文件虽名为 .jks，实际是 PKCS12。新版 apksigner 读 PKCS12 的
+          # PBES2 参数会报 "Tag number over 30 is not supported"。先用 keytool
+          # 转成传统 JKS 格式（私钥/证书不变，签名指纹一致），再交给 apksigner。
+          echo "$KEYSTORE_B64" | base64 -d > signing.p12
+          keytool -importkeystore \
+            -srckeystore signing.p12 -srcstoretype PKCS12 -srcstorepass "$STOREPASS" \
+            -destkeystore signing.jks -deststoretype JKS -deststorepass "$STOREPASS" \
+            -noprompt
+
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
           $BT/apksigner sign \
             --ks signing.jks \
@@ -74,7 +83,7 @@ jobs:
             --out "dist/HyperVeil_v${VERSION}.apk" \
             /tmp/aligned.apk
           $BT/apksigner verify "dist/HyperVeil_v${VERSION}.apk"
-          rm -f signing.jks local.properties
+          rm -f signing.p12 signing.jks local.properties
 
       - name: 提交版本推进并推送
         env:
