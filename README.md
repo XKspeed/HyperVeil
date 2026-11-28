@@ -21,7 +21,7 @@ HyperOS 4 自带深色模式会把壁纸压到一个固定的亮度，不能调�
 
 - 已 Root，并安装了 **LSPosed**（或同类 Xposed 框架）
 - 系统为 **Android 17（HyperOS 4）**，其他版本暂不支持
-- 通过 GPL-3.0 开源，衍生自 [HyperOS3ScrollSetter](https://github.com/BlizzardAn225/HyperOS3ScrollSetter)
+- 通过 Apache-2.0 开源，衍生自 [HyperOS3ScrollSetter](https://github.com/BlizzardAn225/HyperOS3ScrollSetter)
 
 ## 安装
 
@@ -86,4 +86,4 @@ gradle :app:assembleRelease
 
 ## 许可证
 
-GPL-3.0
+Apache-2.0
