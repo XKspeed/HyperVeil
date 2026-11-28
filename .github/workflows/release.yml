@@ -102,6 +102,8 @@ jobs:
             exit 1
           }
 
+          # dist 被 .gitignore 忽略、未被 Git 追踪，CI 检出后不存在，需显式创建
+          mkdir -p dist
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
           $BT/apksigner sign \
             --ks signing.jks \
