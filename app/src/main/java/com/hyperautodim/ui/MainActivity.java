@@ -38,7 +38,6 @@ public class MainActivity extends Activity {
     private SeekBar mLightBar;
     private Switch mSoftCurve;
     private Switch mForceRestart;
-    private Switch mKeepSystem;
     private Switch mDimLayer;
     private Switch mKeyguardDim;
     private TextView mDarkValue;
@@ -57,7 +56,6 @@ public class MainActivity extends Activity {
         mLightBar = findViewById(R.id.sb_light);
         mSoftCurve = findViewById(R.id.sw_soft);
         mForceRestart = findViewById(R.id.sw_restart);
-        mKeepSystem = findViewById(R.id.sw_keep_system);
         mDimLayer = findViewById(R.id.sw_dim_layer);
         mKeyguardDim = findViewById(R.id.sw_keyguard_dim);
         mDarkValue = findViewById(R.id.tv_dark_value);
@@ -72,6 +70,9 @@ public class MainActivity extends Activity {
 
         Button diag = findViewById(R.id.btn_diag);
         diag.setOnClickListener(v -> copyDiagnostics());
+
+        View restartUi = findViewById(R.id.btn_restart_ui);
+        restartUi.setOnClickListener(v -> restartSystemUi());
 
         mStatusObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
             @Override
@@ -105,14 +106,13 @@ public class MainActivity extends Activity {
     }
 
     private void loadValues() {
-        boolean enabled = getInt(DimConfig.K_ENABLED, 0) == 1;
+        boolean enabled = getInt(DimConfig.K_ENABLED, 1) == 1;
         float dark = getFloat(DimConfig.K_DARK, DimConfig.DEFAULT_DARK);
         float light = getFloat(DimConfig.K_LIGHT, DimConfig.DEFAULT_LIGHT);
         boolean soft = getInt(DimConfig.K_SOFT, 1) == 1;
         boolean restart = getInt(DimConfig.K_FORCE_RESTART, 1) == 1;
-        boolean dimLayer = getInt(DimConfig.K_DIM_LAYER, 0) == 1;
+        boolean dimLayer = getInt(DimConfig.K_DIM_LAYER, 1) == 1;
         boolean keyguardDim = getInt(DimConfig.K_KEYGUARD_DIM, 1) == 1;
-        boolean keepSystem = getInt(DimConfig.K_KEEP_SYSTEM, 0) == 1;
 
         mEnabled.setChecked(enabled);
         // SeekBar 用 20..100 表示 0.20..1.00
@@ -122,7 +122,6 @@ public class MainActivity extends Activity {
         mForceRestart.setChecked(restart);
         mDimLayer.setChecked(dimLayer);
         mKeyguardDim.setChecked(keyguardDim);
-        mKeepSystem.setChecked(keepSystem);
         updateLabels();
     }
 
@@ -152,7 +151,6 @@ public class MainActivity extends Activity {
         mForceRestart.setOnClickListener(toggle);
         mDimLayer.setOnClickListener(toggle);
         mKeyguardDim.setOnClickListener(toggle);
-        mKeepSystem.setOnClickListener(toggle);
     }
 
     private void updateLabels() {
@@ -177,7 +175,6 @@ public class MainActivity extends Activity {
                 String.format(java.util.Locale.US, "%.2f", light));
         putIfChanged(cmd, DimConfig.K_SOFT, mSoftCurve.isChecked() ? "1" : "0");
         putIfChanged(cmd, DimConfig.K_FORCE_RESTART, mForceRestart.isChecked() ? "1" : "0");
-        putIfChanged(cmd, DimConfig.K_KEEP_SYSTEM, mKeepSystem.isChecked() ? "1" : "0");
         putIfChanged(cmd, DimConfig.K_DIM_LAYER, mDimLayer.isChecked() ? "1" : "0");
         putIfChanged(cmd, DimConfig.K_KEYGUARD_DIM, mKeyguardDim.isChecked() ? "1" : "0");
 
@@ -193,6 +190,17 @@ public class MainActivity extends Activity {
         }
         Toast.makeText(this, mEnabled.isChecked() ? "已应用，约 2 秒生效" : "已关闭压暗",
                 Toast.LENGTH_SHORT).show();
+    }
+
+    /** 重启系统界面：force-stop 后 system_server 会立即拉起，用于景深通道没刷新时手动兜底 */
+    private void restartSystemUi() {
+        Toast.makeText(this, "正在重启系统界面…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            Shell.Result r = Shell.runAsRoot("am force-stop com.android.systemui");
+            runOnUiThread(() -> Toast.makeText(this,
+                    r.ok ? "系统界面已重启" : "重启失败，请确认已授予 root：" + r.message,
+                    Toast.LENGTH_SHORT).show());
+        }, "restart-ui").start();
     }
 
     private void putIfChanged(StringBuilder cmd, String key, String value) {
@@ -229,7 +237,7 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
         }
         if (status == null || status.isEmpty()) {
-            mStatus.setText("未检测到模块运行状态。\n请在 LSPosed 中启用模块，作用域勾选「壁纸」与「息屏显示」；作用域进程重启后模块自动生效。");
+            mStatus.setText("未检测到模块运行状态。\n请在 LSPosed 中启用模块，作用域勾选「壁纸」与「系统界面」；作用域进程重启后模块自动生效。");
             return;
         }
         String[] parts = status.split("\\|");
@@ -398,7 +406,7 @@ public class MainActivity extends Activity {
 
         String probe = readProbe();
         sb.append("\n## 进程探针\n");
-        sb.append(probe == null || probe.isEmpty() ? "(空：aod 进程未加载模块，或未勾选该作用域)" : probe)
+        sb.append(probe == null || probe.isEmpty() ? "(空：探针未上报)" : probe)
                 .append('\n');
 
         sb.append("\n## SurfaceFlinger 图层（定位景深层归属）\n");

@@ -11,13 +11,30 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="HyperVeil"
-            android:textColor="@color/text_primary"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="HyperVeil"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btn_restart_ui"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="重启系统界面"
+                android:src="@android:drawable/ic_menu_revert"
+                android:tint="@color/brand" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -138,17 +155,10 @@
             android:textColor="@color/text_primary"
             android:textSize="15sp" />
 
-        <Switch
-            android:id="@+id/sw_keep_system"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="保留系统压暗（景深顶层不再变亮）"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp" />
-
         <!--
-          已下线并移出界面的两项：
+          已下线并移出界面的三项：
+          · 保留系统压暗：概念已删除。系统压暗固定关闭，顶层压暗由独立的
+            keyguardDim 通道负责，不再需要这个开关。
           · 压暗锁屏前景层（aod 进程）：图层证据（SurfaceFlinger 图层列表 152 条
             全部属于 com.miui.miwallpaper，aod 出现 0 次）证明方向错误，作用域已收回。
           · 着色器通道：实测 shd=0 / draw=0，Java 层 GLES20 零调用，该通道在此机型

@@ -176,7 +176,6 @@ public final class DimController {
         f = f * 31 + Float.floatToIntBits(effectiveRatio());
         f = f * 31 + (c.softCurve ? 1 : 0);
         f = f * 31 + (useShaderOnly() ? 1 : 0);
-        f = f * 31 + (c.keepSystemDim ? 1 : 0);
         f = f * 31 + (c.dimLayer ? 1 : 0);
         f = f * 31 + (c.keyguardDim ? 1 : 0);
         return f;

@@ -76,8 +76,9 @@ final class SystemDimNeutralizer {
             final Method target = m;
             xp.hook(target).intercept(chain -> {
                 DimConfig c = DimController.config();
-                // keepSystemDim：让系统压暗照常生效，顶层（景深主体）才不会比原生更亮
-                if (c.enabled && !c.keepSystemDim) {
+                // 系统压暗固定关闭：顶层压暗交给独立的 keyguardDim 通道，
+                // 避免「系统压暗 × 我们的系数」双重叠加。模块关时才恢复原生。
+                if (c.enabled) {
                     // uDarken=0, uDarkMode=0 → 着色器输出原色
                     return chain.proceed(new Object[]{false, false});
                 }
@@ -103,7 +104,7 @@ final class SystemDimNeutralizer {
         try {
             xp.hook(m).intercept(chain -> {
                 DimConfig c = DimController.config();
-                return (c.enabled && !c.keepSystemDim) ? false : chain.proceed();
+                return c.enabled ? false : chain.proceed();
             });
             MainHook.log("SystemDimNeutralizer: hook " + name + "(int) -> false OK (fallback)");
             return true;
